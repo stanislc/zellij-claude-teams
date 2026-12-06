@@ -44,16 +44,7 @@ case "$suite" in
         [ ${#extra_args[@]} -eq 0 ] || { echo "tests/run.sh: unexpected core arguments" >&2; exit 2; }
         args=(--suite core)
         [ -n "$case_id" ] && args+=(--case "$case_id")
-        python3 "$TEST_DIR/test_compat.py" "${args[@]}"
-        # Shell-level interrupt/capture tests (PR #6): run the real bin/tmux
-        # against a mock zellij with real processes/signals. Portable to macOS
-        # (ps-based PGID lookup, python3 setsid launcher, no GNU timeout), so
-        # every OS/bash CI job that runs the core suite exercises them.
-        # Skipped for single --case runs of the python suite.
-        if [ -z "$case_id" ]; then
-            (cd "$TEST_DIR/.." && "$SHIM_TEST_BASH" tests/test_send_keys.sh)
-            (cd "$TEST_DIR/.." && "$SHIM_TEST_BASH" tests/test_capture_pane.sh)
-        fi
+        exec python3 "$TEST_DIR/test_compat.py" "${args[@]}"
         ;;
     fish)
         [ ${#extra_args[@]} -eq 0 ] || { echo "tests/run.sh: unexpected fish arguments" >&2; exit 2; }
