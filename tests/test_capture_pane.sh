@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# [实验] Real execution test of bin/tmux capture-pane subset (PR #6).
+# Real execution test of bin/tmux capture-pane subset (PR #6).
 # Verifies the capture-pane implementation per upstream review requirements:
 #   - supports -t <pane> -p (print to stdout) and -S/-E (full history)
 #   - rejects -b (alternate buffer) and any unknown flag with non-zero exit
@@ -9,10 +9,22 @@
 #
 # We run the REAL bin/tmux with a mock `zellij` that records invocations and
 # returns canned screen content, plus a mock state dir holding a .zellij_id.
+# Portable to macOS: no GNU `timeout`, no /proc, no setsid.
 set -u
 
 PASS=0; FAIL=0
 assert() { if eval "$2"; then echo "PASS: $1"; PASS=$((PASS+1)); else echo "FAIL: $1"; FAIL=$((FAIL+1)); fi; }
+
+# GNU timeout is absent on macOS; degrade to running the command directly.
+with_timeout() {
+    if command -v timeout >/dev/null 2>&1; then
+        timeout 10 "$@"
+    elif command -v gtimeout >/dev/null 2>&1; then
+        gtimeout 10 "$@"
+    else
+        "$@"
+    fi
+}
 
 TMP=$(mktemp -d)
 STATE_DIR="$TMP/state"
@@ -50,7 +62,7 @@ run_shim() {
     PATH="$MOCKBIN:$PATH" \
     ZELLIJ_TMUX_SHIM_STATE="$STATE_DIR" \
     ZELLIJ_TMUX_SHIM_DIR="$STATE_DIR" \
-    timeout 10 "$SHIM" "$@"
+    with_timeout "$SHIM" "$@"
 }
 
 # valid pane state file
