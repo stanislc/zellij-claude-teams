@@ -43,11 +43,17 @@ validate_pane_key() {
     esac
 }
 
+# Portable process-group lookup: `ps -o pgid=` works on Linux and macOS
+# (macOS has no /proc). Prints the bare PGID, or nothing on failure.
+pgid_of() {
+    ps -o pgid= -p "$1" 2>/dev/null | tr -d ' '
+}
+
 # Send a signal to a pane's process tree, covering the foreground child even when
 # it spawned its own process group (e.g. via setsid). The recorded .pid is the
 # wrapper PID; the agent command runs under it via eval and usually shares the
 # wrapper's group, but a foreground child that called setsid is NOT in that group.
-# We signal: (1) the wrapper's own process group (from /proc field 5), (2) any
+# We signal: (1) the wrapper's own process group (via `ps -o pgid=`), (2) any
 # direct child that is its own group leader (the setsid case), and (3) the pid
 # itself as a final fallback. Returns 0 if anything was signalled, 1 otherwise.
 # All PID validity checks (reject 0 / negative / malformed / non-live) live here so
@@ -58,7 +64,7 @@ pane_signal_tree() {
     kill -0 "$pid" 2>/dev/null || return 1
 
     local pgid targeted=""
-    pgid=$(awk '{print $5}' "/proc/${pid}/stat" 2>/dev/null)
+    pgid=$(pgid_of "$pid")
     if [[ "$pgid" =~ ^[0-9]+$ ]] && [ "$pgid" -gt 0 ]; then
         if kill -"$sig" -- -"$pgid" 2>/dev/null; then
             targeted="${targeted} pgid=${pgid}"
@@ -67,7 +73,7 @@ pane_signal_tree() {
     # Direct children that became their own group leaders (setsid foreground).
     local child cpgid
     for child in $(pgrep -P "$pid" 2>/dev/null); do
-        cpgid=$(awk '{print $5}' "/proc/${child}/stat" 2>/dev/null)
+        cpgid=$(pgid_of "$child")
         if [[ "$cpgid" =~ ^[0-9]+$ ]] && [ "$cpgid" -gt 0 ] && [ "$cpgid" != "$pgid" ]; then
             if kill -"$sig" -- -"$cpgid" 2>/dev/null; then
                 targeted="${targeted} childpgid=${cpgid}"
@@ -515,7 +521,8 @@ send-keys)
     # Handle C-c: send SIGINT to the pane's process tree so that child processes
     # spawned by the agent (sub-shells, build tools, or a setsid'd foreground) are
     # interrupted too — not just the wrapper. pane_signal_tree() reads the true
-    # group IDs from /proc and rejects invalid PIDs. SECURITY: C-c must NEVER fall
+    # group IDs portably via `ps -o pgid=` (no /proc dependency) and rejects
+    # invalid PIDs. SECURITY: C-c must NEVER fall
     # through to the FIFO / write-chars path below — that would inject raw text (or
     # an empty line) into the agent pane. If nothing live could be signalled we
     # exit non-zero.
