@@ -194,7 +194,12 @@ kill -9 "$WRAPPER_PID" 2>/dev/null || true
 # that it signalled the child's own group. We extract the REAL helper bodies
 # (pgid_of + pane_signal_tree) from the shim and drive them with a log_debug
 # stub that echoes to stdout, so this asserts on the actual shipped code.
-PARENT=$(setsid-launch bash -c 'setsid-launch sleep 100 & wait' & echo $!)
+# NOTE: spawn in the background directly, NOT via `PARENT=$(... & echo $!)` —
+# command substitution waits for the pipe's EOF, which the long-lived
+# background child holds open, so $() would only return after ~100s when the
+# parent has already exited (and pane_signal_tree would see a dead PID).
+setsid-launch bash -c 'setsid-launch sleep 100 & wait' &
+PARENT=$!
 sleep 0.5
 CHILD=$(pgrep -P "$PARENT" | head -1)
 CHILD_PGID=$(pgid_of "$CHILD")
