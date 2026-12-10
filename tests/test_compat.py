@@ -134,6 +134,13 @@ class CoreCompatibilityTests(unittest.TestCase):
         pane = self.shim.call("display-message", "-p", "#{pane_id}")
         self.assertEqual((version.returncode, version.stdout), (0, "tmux 3.6a\n"))
         self.assertEqual((pane.returncode, pane.stdout), (0, "%0\n"))
+        for fmt, want in (
+            ("#{session_name}:#{window_index}", "main:0\n"),
+            ("#{session_name}:#{window_id}.#{pane_id}", "main:@0.%3\n"),
+            ("#{client_termtype}\t#{pane_top}", "main:0\n"),
+        ):
+            got = self.shim.call("display-message", "-p", "-t", "%3", fmt)
+            self.assertEqual((got.returncode, got.stdout), (0, want), fmt)
 
     def test_deferred_cat_title_and_respawn(self):
         created = self.shim.call(

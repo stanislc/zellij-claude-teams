@@ -6,6 +6,7 @@ Project versions are independent of the tmux version reported by the compatibili
 
 - Ctrl-C (`send-keys C-c`) interrupts the teammate's whole process tree, including children in their own process group, and `kill-pane` uses the same path (#6, thanks @DeepTrial).
 - Support `capture-pane -p` (with `-S`/`-E` mapped to full scrollback) via `zellij action dump-screen` (#6).
+- Answer any `display-message -p` format built from known variables; Claude Code 2.1.33x asks for `#{session_name}:#{window_id}.#{pane_id}` and fell back to in-process teammates without it.
 - Fix `tmux` with no subcommand crashing under macOS `/bin/bash` 3.2.
 
 ## 0.2.1 — installer setup and alias fix
