@@ -2,6 +2,12 @@
 
 Project versions are independent of the tmux version reported by the compatibility shim.
 
+## Unreleased
+
+- Ctrl-C (`send-keys C-c`) interrupts the teammate's whole process tree, including children in their own process group, and `kill-pane` uses the same path (#6, thanks @DeepTrial).
+- Support `capture-pane -p` (with `-S`/`-E` mapped to full scrollback) via `zellij action dump-screen` (#6).
+- Fix `tmux` with no subcommand crashing under macOS `/bin/bash` 3.2.
+
 ## 0.2.1 — installer setup and alias fix
 
 - Ignore user shell aliases (e.g. `alias find=fd`) when sourcing `activate.sh`/`deactivate.sh` in zsh and Bash; the caller's alias setting is restored afterwards.
