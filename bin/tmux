@@ -7,7 +7,6 @@
 
 set -uo pipefail
 
-
 STATE_DIR="${ZELLIJ_TMUX_SHIM_STATE:?ZELLIJ_TMUX_SHIM_STATE not set}"
 SHIM_DIR="${ZELLIJ_TMUX_SHIM_DIR:?ZELLIJ_TMUX_SHIM_DIR not set}"
 
@@ -385,7 +384,7 @@ while [ $# -gt 0 ]; do
     ARGS+=("$1")
     shift
 done
-set -- "${ARGS[@]}"
+set -- "${ARGS[@]+"${ARGS[@]}"}"  # Bash 3.2 + set -u: empty array is "unbound"
 
 # Handle empty invocation
 if [ $# -eq 0 ]; then
