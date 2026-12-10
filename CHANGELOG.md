@@ -2,7 +2,7 @@
 
 Project versions are independent of the tmux version reported by the compatibility shim.
 
-## Unreleased
+## 0.2.2 — Ctrl-C process tree and Claude 2.1.33x
 
 - Ctrl-C (`send-keys C-c`) interrupts the teammate's whole process tree, including children in their own process group, and `kill-pane` uses the same path (#6, thanks @DeepTrial).
 - Support `capture-pane -p` (with `-S`/`-E` mapped to full scrollback) via `zellij action dump-screen` (#6).
