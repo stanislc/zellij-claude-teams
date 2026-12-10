@@ -421,23 +421,21 @@ display-message)
         esac
     done
 
-    case "$local_format" in
-        '#{pane_id}')
-            echo "${TMUX_PANE:-"%0"}"
-            ;;
-        '#{session_name}:#{window_index}')
-            echo "main:0"
-            ;;
-        '#{session_name}')
-            echo "main"
-            ;;
-        '#{window_index}')
-            echo "0"
-            ;;
-        *)
+    # Substitute the variables we can answer in any format Claude asks for
+    # (e.g. 2.1.33x asks '#{session_name}:#{window_id}.#{pane_id}').
+    dm_pane="${TMUX_PANE:-%0}"
+    case "$local_target" in %[0-9]*) dm_pane="$local_target" ;; esac
+    dm_out="$local_format"
+    dm_out="${dm_out//'#{pane_id}'/$dm_pane}"
+    dm_out="${dm_out//'#{session_name}'/main}"
+    dm_out="${dm_out//'#{window_index}'/0}"
+    dm_out="${dm_out//'#{window_id}'/@0}"
+    case "$dm_out" in
+        *'#{'*)
             log_debug "display-message: unhandled format '$local_format'"
             echo "main:0"
             ;;
+        *) printf '%s\n' "$dm_out" ;;
     esac
     exit 0
     ;;
